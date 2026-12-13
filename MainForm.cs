@@ -141,7 +141,7 @@ namespace ZoneSync
 
         private void InitializeComponent()
         {
-            Text = "ZoneSync";
+            Text = "ZoneSync v3.0.0";
             ClientSize = new Size(560, 560);
             MinimumSize = new Size(560, 560);
             FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -288,7 +288,7 @@ namespace ZoneSync
             try { _trayMenu.Opening += delegate { try { UpdateReviewTrayItem(); } catch { } }; } catch { }
 
             _trayIcon = new NotifyIcon();
-            _trayIcon.Text = "ZoneSync";
+            _trayIcon.Text = "ZoneSync v3.0.0";
             try { SetTrayIcon(ColorDisconnected); } catch { }
             _trayIcon.ContextMenuStrip = _trayMenu;
             _trayIcon.Visible = true;

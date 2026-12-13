@@ -144,7 +144,7 @@ namespace ZoneSync
                 // so the common local-check path never hits the network.
                 try
                 {
-                    if (!processFound && !adapterUp && !proxyOn
+                    if (!adapterUp && !proxyOn
                         && !string.IsNullOrWhiteSpace(previousIp))
                     {
                         IpInfo current = null;
