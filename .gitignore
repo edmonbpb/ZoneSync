@@ -1,0 +1,17 @@
+# Build output
+*.exe
+*.pdb
+
+# Local runtime state
+settings.json
+blacklist.json
+*.tmp
+*.bak
+
+# Old snapshots
+backup-v*/
+
+# OS junk
+Thumbs.db
+desktop.ini
+.DS_Store
