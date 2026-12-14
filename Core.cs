@@ -34,6 +34,45 @@ namespace ZoneSync
         }
     }
 
+    // Best-effort diagnostic log: zonesync.log next to the exe. Never throws.
+    public static class DiagLog
+    {
+        private const long MaxSize = 1024 * 1024; // 1 MB
+
+        public static void Write(string where, Exception ex)
+        {
+            try
+            {
+                string dir = AppDomain.CurrentDomain.BaseDirectory;
+                if (string.IsNullOrEmpty(dir))
+                    dir = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
+                if (string.IsNullOrEmpty(dir)) return;
+                if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+
+                string path = Path.Combine(dir, "zonesync.log");
+
+                try
+                {
+                    FileInfo fi = new FileInfo(path);
+                    if (fi.Exists && fi.Length > MaxSize)
+                    {
+                        try { File.WriteAllText(path, "", Encoding.UTF8); }
+                        catch { }
+                    }
+                }
+                catch { }
+
+                string ts = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+                string loc = where == null ? "" : where;
+                string exType = ex == null ? "" : ex.GetType().Name;
+                string msg = ex == null ? "" : ex.Message;
+                string line = ts + " [" + loc + "] " + exType + ": " + msg + Environment.NewLine;
+                File.AppendAllText(path, line, Encoding.UTF8);
+            }
+            catch { }
+        }
+    }
+
     public static class IpLocator
     {
         private const int TimeoutMs = 10000;
@@ -43,45 +82,45 @@ namespace ZoneSync
         [DataContract]
         private class WhoConnection
         {
-            [DataMember(Name = "org")] public string Org;
-            [DataMember(Name = "isp")] public string Isp;
+            [DataMember(Name = "org")] public string Org = null;
+            [DataMember(Name = "isp")] public string Isp = null;
         }
 
         [DataContract]
         private class WhoTimezone
         {
-            [DataMember(Name = "id")] public string Id;
-            [DataMember(Name = "abbr")] public string Abbr;
-            [DataMember(Name = "is_dst")] public bool IsDst;
-            [DataMember(Name = "offset")] public int Offset;
+            [DataMember(Name = "id")] public string Id = null;
+            [DataMember(Name = "abbr")] public string Abbr = null;
+            [DataMember(Name = "is_dst")] public bool IsDst = false;
+            [DataMember(Name = "offset")] public int Offset = 0;
         }
 
         [DataContract]
         private class WhoResponse
         {
             [DataMember(Name = "success")] public bool Success = true;
-            [DataMember(Name = "ip")] public string Ip;
-            [DataMember(Name = "country")] public string Country;
-            [DataMember(Name = "country_code")] public string CountryCode;
-            [DataMember(Name = "region")] public string Region;
-            [DataMember(Name = "city")] public string City;
-            [DataMember(Name = "connection")] public WhoConnection Connection;
-            [DataMember(Name = "timezone")] public WhoTimezone Timezone;
+            [DataMember(Name = "ip")] public string Ip = null;
+            [DataMember(Name = "country")] public string Country = null;
+            [DataMember(Name = "country_code")] public string CountryCode = null;
+            [DataMember(Name = "region")] public string Region = null;
+            [DataMember(Name = "city")] public string City = null;
+            [DataMember(Name = "connection")] public WhoConnection Connection = null;
+            [DataMember(Name = "timezone")] public WhoTimezone Timezone = null;
         }
 
         // ---------- ipapi.co DTO ----------
         [DataContract]
         private class ApiResponse
         {
-            [DataMember(Name = "ip")] public string Ip;
-            [DataMember(Name = "country_name")] public string CountryName;
-            [DataMember(Name = "country_code")] public string CountryCode;
-            [DataMember(Name = "region")] public string Region;
-            [DataMember(Name = "city")] public string City;
-            [DataMember(Name = "org")] public string Org;
-            [DataMember(Name = "timezone")] public string Timezone;
-            [DataMember(Name = "utc_offset")] public string UtcOffset;
-            [DataMember(Name = "error")] public bool Error;
+            [DataMember(Name = "ip")] public string Ip = null;
+            [DataMember(Name = "country_name")] public string CountryName = null;
+            [DataMember(Name = "country_code")] public string CountryCode = null;
+            [DataMember(Name = "region")] public string Region = null;
+            [DataMember(Name = "city")] public string City = null;
+            [DataMember(Name = "org")] public string Org = null;
+            [DataMember(Name = "timezone")] public string Timezone = null;
+            [DataMember(Name = "utc_offset")] public string UtcOffset = null;
+            [DataMember(Name = "error")] public bool Error = false;
         }
 
         public static IpInfo GetCurrent()
@@ -138,7 +177,11 @@ namespace ZoneSync
                 if (string.IsNullOrEmpty(info.Ip)) info.Ip = Safe(ip);
                 return info;
             }
-            catch { return null; }
+            catch (Exception ex)
+            {
+                try { DiagLog.Write("IpLocator.LookupViaIpWho", ex); } catch { }
+                return null;
+            }
         }
 
         private static IpInfo LookupViaIpApi(string ip)
@@ -169,7 +212,11 @@ namespace ZoneSync
                 if (string.IsNullOrEmpty(info.Ip)) info.Ip = Safe(ip);
                 return info;
             }
-            catch { return null; }
+            catch (Exception ex)
+            {
+                try { DiagLog.Write("IpLocator.LookupViaIpApi", ex); } catch { }
+                return null;
+            }
         }
 
         private static string HttpGet(string url)
@@ -286,7 +333,6 @@ namespace ZoneSync
             Add(m, "Europe/Kyiv", "FLE Standard Time");
             Add(m, "Europe/Kiev", "FLE Standard Time");
             Add(m, "Europe/Istanbul", "Turkey Standard Time");
-            Add(m, "Europe/Istanbul ", "Turkey Standard Time");
             Add(m, "Europe/Moscow", "Russian Standard Time");
             Add(m, "Europe/Minsk", "Belarus Standard Time");
             Add(m, "Europe/Riga", "FLE Standard Time");

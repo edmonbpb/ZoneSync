@@ -90,8 +90,8 @@ namespace ZoneSync
         private bool _closePrompt;
         private bool _loadingSettings;
         private volatile bool _stopped;
-        private volatile bool _cycleRunning;
-        private volatile bool _forceFetch;
+        private int _cycleRunningInt;
+        private int _forceFetchInt;
 
         private string _prevIp;
         private IpInfo _info;
@@ -141,7 +141,7 @@ namespace ZoneSync
 
         private void InitializeComponent()
         {
-            Text = "ZoneSync v3.0.0";
+            Text = "ZoneSync v3.0.1";
             ClientSize = new Size(560, 560);
             MinimumSize = new Size(560, 560);
             FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -288,7 +288,7 @@ namespace ZoneSync
             try { _trayMenu.Opening += delegate { try { UpdateReviewTrayItem(); } catch { } }; } catch { }
 
             _trayIcon = new NotifyIcon();
-            _trayIcon.Text = "ZoneSync v3.0.0";
+            _trayIcon.Text = "ZoneSync v3.0.1";
             try { SetTrayIcon(ColorDisconnected); } catch { }
             _trayIcon.ContextMenuStrip = _trayMenu;
             _trayIcon.Visible = true;
@@ -434,9 +434,8 @@ namespace ZoneSync
         {
             try
             {
-                if (forceFetch) _forceFetch = true;
-                if (_cycleRunning) return;
-                _cycleRunning = true;
+                if (forceFetch) Interlocked.Exchange(ref _forceFetchInt, 1);
+                if (Interlocked.CompareExchange(ref _cycleRunningInt, 1, 0) != 0) return;
                 try
                 {
                     bool ok = false;
@@ -446,7 +445,7 @@ namespace ZoneSync
                         {
                             try { RunCycle(); }
                             catch { }
-                            finally { _cycleRunning = false; }
+                            finally { Interlocked.Exchange(ref _cycleRunningInt, 0); }
                         });
                         ok = true;
                     }
@@ -457,7 +456,7 @@ namespace ZoneSync
                         {
                             try { RunCycle(); }
                             catch { }
-                            finally { _cycleRunning = false; }
+                            finally { Interlocked.Exchange(ref _cycleRunningInt, 0); }
                         }));
                         t.IsBackground = true;
                         t.Start();
@@ -465,18 +464,17 @@ namespace ZoneSync
                 }
                 catch
                 {
-                    _cycleRunning = false;
-                    _forceFetch = false;
+                    Interlocked.Exchange(ref _cycleRunningInt, 0);
+                    Interlocked.Exchange(ref _forceFetchInt, 0);
                 }
             }
-            catch { _cycleRunning = false; }
+            catch { Interlocked.Exchange(ref _cycleRunningInt, 0); }
         }
 
         // Runs off the UI thread. Only ever calls setters when State == Connected.
         private void RunCycle()
         {
-            bool force = _forceFetch;
-            _forceFetch = false;
+            bool force = Interlocked.Exchange(ref _forceFetchInt, 0) == 1;
             try
             {
                 AppSettings settings = null;

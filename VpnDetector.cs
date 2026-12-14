@@ -49,9 +49,10 @@ namespace ZoneSync
                 // 1) Known VPN process.
                 try
                 {
-                    Process[] processes = Process.GetProcesses();
+                    Process[] processes = null;
                     try
                     {
+                        processes = Process.GetProcesses();
                         foreach (Process p in processes)
                         {
                             if (p == null) continue;
@@ -73,10 +74,19 @@ namespace ZoneSync
                                 if (processFound) break;
                             }
                             catch { }
-                            finally { try { p.Dispose(); } catch { } }
                         }
                     }
                     catch { }
+                    finally
+                    {
+                        if (processes != null)
+                        {
+                            foreach (Process p in processes)
+                            {
+                                try { if (p != null) p.Dispose(); } catch { }
+                            }
+                        }
+                    }
                 }
                 catch { }
 

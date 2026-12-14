@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-14
+
+### Fixed
+
+- Process handle leak in VPN detection: every process returned by `Process.GetProcesses()` is now disposed exactly once, including after the early exit when a known VPN process is found (`VpnDetector.cs`).
+- Potential pipe deadlock in `WindowsTime.RunTool`: stderr is now drained concurrently on a background thread while stdout is read (`WindowsTime.cs`).
+- Removed the duplicate `Europe/Istanbul ` zone-map entry and silenced all `CS0649` compiler warnings from the `ipwho.is`/`ipapi.co` DTO fields (`Core.cs`).
+- Race condition on the sync-cycle flags (`_cycleRunning`/`_forceFetch`): entry gating and force-flag consumption are now atomic via `Interlocked` (`MainForm.cs`).
+
+### Added
+
+- Lightweight best-effort diagnostic log (`zonesync.log` next to the executable, capped at 1 MB) for critical failures in the time-zone tool runner and both IP lookups (`Core.cs`, `WindowsTime.cs`).
+
 ## [3.0.0] - 2026-12-13
 
 ### Added

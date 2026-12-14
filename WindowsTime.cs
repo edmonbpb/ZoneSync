@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Threading;
 
 namespace ZoneSync
 {
@@ -60,14 +61,21 @@ namespace ZoneSync
                 using (Process p = Process.Start(psi))
                 {
                     if (p == null) return false;
-                    // Output of tzutil/w32tm is tiny; drain until exit to avoid pipe deadlock.
+                    // Drain stderr concurrently BEFORE the blocking stdout read, so
+                    // neither pipe can fill while this thread blocks on the other.
+                    Thread stderrPump = new Thread(new ThreadStart(delegate { try { p.StandardError.ReadToEnd(); } catch { } }));
+                    try { stderrPump.Start(); } catch { }
                     try { p.StandardOutput.ReadToEnd(); } catch { }
-                    try { p.StandardError.ReadToEnd(); } catch { }
                     p.WaitForExit();
+                    try { stderrPump.Join(); } catch { }
                     return p.ExitCode == 0;
                 }
             }
-            catch { return false; }
+            catch (Exception ex)
+            {
+                try { DiagLog.Write("WindowsTime.RunTool " + fileName + " " + arguments, ex); } catch { }
+                return false;
+            }
         }
     }
 }
